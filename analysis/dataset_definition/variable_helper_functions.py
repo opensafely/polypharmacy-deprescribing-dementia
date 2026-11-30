@@ -103,6 +103,22 @@ def ever_matching_event_clinical_ctv3_before(codelist, start_date, where=True):
         .where(clinical_events.date.is_before(start_date))
     )
 
+## Helper function to get any matching clinical event (SNOMED) before a given date
+def ever_matching_event_clinical_snomed_before(codelist, start_date, where=True):
+    return(
+        clinical_events.where(where)
+        .where(clinical_events.snomedct_code.is_in(codelist))
+        .where(clinical_events.date.is_before(start_date))
+    )
+
+## Helper function to get any matching medication (dm+d) before a given date
+def ever_matching_med_dmd_before(codelist, start_date, where=True):
+    return(
+        medications.where(where)
+        .where(medications.dmd_code.is_in(codelist))
+        .where(medications.date.is_before(start_date))
+    )
+
 # filter a codelist based on whether its values included a specified set of allowed values (include)
 def filter_codes_by_category(codelist, include):
     return {k:v for k,v in codelist.items() if v in include}
@@ -415,20 +431,6 @@ def check_date_validity(
 
 def any_of(conditions):
     return reduce(operator.or_, conditions)
-
-def ever_matching_event_clinical_snomed_before(codelist, start_date, where=True):
-    return(
-        clinical_events.where(where)
-        .where(clinical_events.snomedct_code.is_in(codelist))
-        .where(clinical_events.date.is_before(start_date))
-    )
-
-def ever_matching_med_dmd_before(codelist, start_date, where=True):
-    return(
-        medications.where(where)
-        .where(medications.dmd_code.is_in(codelist))
-        .where(medications.date.is_before(start_date))
-    )
 
 def has_condition_before(
     index_date,

@@ -9,6 +9,7 @@
 # Known sex
 # Known IMD
 # Known region
+## Uses add_flow_step() and describe_data() from analysis/utility.R
 
 inex <- function(input, flow, suffix = "", describe = TRUE) {
   ## Apply exclusion criteria

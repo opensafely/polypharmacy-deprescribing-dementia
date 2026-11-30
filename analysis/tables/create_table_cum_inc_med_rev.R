@@ -26,10 +26,12 @@ df <- df %>%
     end_date = as.Date(paste0(year, "-12-31"))
   ) %>%
   mutate(
-    event = if_else(!is.na(event_date) & event_date <= end_date, 1, 0),
+    # Censor at the earliest of death, deregistration or end of year (as in the survival analysis)
+    censor_date = pmin(end_date, cens_dat_death, cens_dat_dereg, na.rm = TRUE),
+    event = if_else(!is.na(event_date) & event_date <= censor_date, 1, 0),
     time = if_else(event == 1,
                    as.numeric(event_date - start_date),
-                   as.numeric(end_date - start_date))
+                   as.numeric(censor_date - start_date))
   )
 
 # Table of cumulative incidence summarised weekly ------------------------------

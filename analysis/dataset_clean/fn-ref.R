@@ -1,5 +1,6 @@
 ## Handles missing values and sets factor levels / reference levels.
 ## All categorical variables are unordered factors; the first level is the reference level.
+## Uses describe_data() from analysis/utility.R
 
 ref <- function(input, suffix = "", describe = TRUE) {
 
