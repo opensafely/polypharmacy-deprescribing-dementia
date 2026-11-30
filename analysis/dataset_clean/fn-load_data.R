@@ -1,6 +1,7 @@
 ## This function performs the initial loading of the dataset.
 # It also performs basic preprocessing to ensure that the data is in the correct
 # format for subsequent cleaning steps.
+## Uses describe_data() from analysis/utility.R
 
 load_data <- function(filename, suffix = "", describe = TRUE) {
   
@@ -66,13 +67,7 @@ load_data <- function(filename, suffix = "", describe = TRUE) {
   # Describe data ----
   if (isTRUE(describe)) {
     print("Describe preprocessed data")
-    describe_data(
-      df = input,
-      name = paste0(
-        "preprocessed",
-        if (nzchar(suffix)) paste0("-", suffix) else ""
-      )
-    )
+    describe_data(df = input, name = "preprocessed", suffix = suffix)
   }
 
   return(input)
