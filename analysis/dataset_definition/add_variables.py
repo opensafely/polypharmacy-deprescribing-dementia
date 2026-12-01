@@ -38,10 +38,10 @@ MIN_ANTIHYP_PRESCRIPTIONS = 3
 ## start_date - the date on which eligibility is assessed (1 January of each study year)
 def get_inex_conditions(start_date):
 
-    # Dementia diagnosis
+    # Dementia diagnosis before the start date
     inex_bin_has_dem = (
         clinical_events.where(clinical_events.snomedct_code.is_in(dementia_codelist))
-        .where(clinical_events.date.is_on_or_before(start_date))
+        .where(clinical_events.date.is_before(start_date))
         ).exists_for_patient()
 
     # Long-term antihypertensive user: at least MIN_ANTIHYP_PRESCRIPTIONS prescriptions
