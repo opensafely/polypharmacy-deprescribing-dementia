@@ -21,10 +21,12 @@ cum_inc_weekly <- function(df) {
       .groups = "drop"
     )
 
-  # Summarise by week. date_ref puts every year on the same calendar axis for plotting
+  # Summarise by week. Week 53 only holds 31 December (and 30 December in leap
+  # years), so it is merged into week 52.
+  # date_ref puts every year on the same calendar axis for plotting
   surv_df %>%
     mutate(
-      week = floor(time / 7) + 1
+      week = pmin(floor(time / 7) + 1, 52)
     ) %>%
     group_by(year, week) %>%
     summarise(
