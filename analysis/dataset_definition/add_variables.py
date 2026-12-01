@@ -10,6 +10,7 @@ from analysis.dataset_definition.variable_helper_functions import (
     get_imd,
     filter_codes_by_category,
     get_cms_on_date,
+    takes_medication_on,
     any_of
 )
 
@@ -31,6 +32,10 @@ antihypertensive_class_codelists = {
 
 ## Minimum number of prescriptions of the same antihypertensive class in the year before the start date
 MIN_ANTIHYP_PRESCRIPTIONS = 3
+## Maximum days from the last prescription of that class to the start date
+ALLOWABLE_INDEX_GAP = 180
+## Minimum days between the first and last prescription of that class in the year before the start date
+MIN_ANTIHYP_SPAN = 180
 
 ## This function returns the inclusion and exclusion criteria for the study on a given date,
 ## as a dict of {variable name: ehrQL boolean expression}.
@@ -41,16 +46,17 @@ def get_inex_conditions(start_date):
     # Dementia diagnosis
     inex_bin_has_dem = (
         clinical_events.where(clinical_events.snomedct_code.is_in(dementia_codelist))
-        .where(clinical_events.date.is_on_or_before(start_date))
+        .where(clinical_events.date.is_before(start_date))
         ).exists_for_patient()
 
-    # Long-term antihypertensive user: at least MIN_ANTIHYP_PRESCRIPTIONS prescriptions
-    # of the same class in the year before the start date
+    # Taking at least one antihypertensive class at the start date
     inex_bin_antihyp = any_of([
-        medications.where(medications.dmd_code.is_in(codelist))
-        .where(medications.date.is_on_or_after(start_date - days(365)))
-        .where(medications.date.is_on_or_before(start_date))
-        .count_for_patient() >= MIN_ANTIHYP_PRESCRIPTIONS
+        takes_medication_on(
+            codelist, start_date,
+            index_gap=ALLOWABLE_INDEX_GAP,
+            min_prescriptions=MIN_ANTIHYP_PRESCRIPTIONS,
+            min_span=MIN_ANTIHYP_SPAN,
+        )
         for codelist in antihypertensive_class_codelists.values()
     ])
 
