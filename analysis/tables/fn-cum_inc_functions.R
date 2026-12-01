@@ -21,8 +21,7 @@ cum_inc_weekly <- function(df) {
       .groups = "drop"
     )
 
-  # Summarise by week. Week 53 only holds 31 December (and 30 December in leap
-  # years), so it is merged into week 52.
+  # Summarise by week. Week 53 merged into week 52.
   # date_ref puts every year on the same calendar axis for plotting
   surv_df %>%
     mutate(
@@ -46,8 +45,6 @@ cum_inc_weekly <- function(df) {
 }
 
 # Midpoint6 rounded version of the weekly table from cum_inc_weekly().
-# Cumulative events and censored are rounded, then the weekly numbers at risk and
-# events are derived from them and the Kaplan-Meier estimate is recalculated
 cum_inc_weekly_midpoint6 <- function(weekly_table) {
   weekly_table %>%
     arrange(year, week) %>%

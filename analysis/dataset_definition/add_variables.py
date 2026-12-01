@@ -10,8 +10,8 @@ from analysis.dataset_definition.variable_helper_functions import (
     get_imd,
     filter_codes_by_category,
     get_cms_on_date,
-    any_of,
-    takes_medication_on
+    takes_medication_on,
+    any_of
 )
 
 # Codelists from codelists.py (which pulls all variables from the codelist folder)
@@ -32,10 +32,8 @@ antihypertensive_class_codelists = {
 
 ## Minimum number of prescriptions of the same antihypertensive class in the year before the start date
 MIN_ANTIHYP_PRESCRIPTIONS = 3
-
 ## Maximum days from the last prescription of that class to the start date
 ALLOWABLE_INDEX_GAP = 180
-
 ## Minimum days between the first and last prescription of that class in the year before the start date
 MIN_ANTIHYP_SPAN = 180
 
@@ -45,7 +43,7 @@ MIN_ANTIHYP_SPAN = 180
 ## start_date - the date on which eligibility is assessed (1 January of each study year)
 def get_inex_conditions(start_date):
 
-    # Dementia diagnosis before the start date
+    # Dementia diagnosis
     inex_bin_has_dem = (
         clinical_events.where(clinical_events.snomedct_code.is_in(dementia_codelist))
         .where(clinical_events.date.is_before(start_date))
