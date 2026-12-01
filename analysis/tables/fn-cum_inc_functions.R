@@ -56,20 +56,20 @@ cum_inc_weekly_midpoint6 <- function(weekly_table) {
       denominator_midpoint6 = roundmid_any(denominator),
       cum_events_midpoint6 = roundmid_any(cum_events),
       cum_censor_midpoint6 = roundmid_any(cumsum(n_censor)),
-      n_events_midpoint6 = cum_events_midpoint6 - lag(cum_events_midpoint6, default = 0),
-      n_risk_midpoint6 = pmax(denominator_midpoint6 -
+      n_events_midpoint6_derived = cum_events_midpoint6 - lag(cum_events_midpoint6, default = 0),
+      n_risk_midpoint6_derived = pmax(denominator_midpoint6 -
         lag(cum_events_midpoint6, default = 0) - lag(cum_censor_midpoint6, default = 0), 0),
-      cum_inc_midpoint6 = 1 - cumprod(1 - if_else(
-        n_risk_midpoint6 > 0, pmin(n_events_midpoint6 / n_risk_midpoint6, 1), 0
+      cum_inc_midpoint6_derived = 1 - cumprod(1 - if_else(
+        n_risk_midpoint6_derived > 0, pmin(n_events_midpoint6_derived / n_risk_midpoint6_derived, 1), 0
       ))
     ) %>%
     ungroup() %>%
-    select(year, week, date_ref, n_risk_midpoint6, cum_events_midpoint6, cum_inc_midpoint6, denominator_midpoint6)
+    select(year, week, date_ref, n_risk_midpoint6_derived, cum_events_midpoint6, cum_inc_midpoint6_derived, denominator_midpoint6)
 }
 
 # Cumulative incidence plot by year. These plots are for viewing only; plots for
 # reporting are made from the output tables in post-processing.
-# y - the column to plot (cum_inc or cum_inc_midpoint6)
+# y - the column to plot (cum_inc or cum_inc_midpoint6_derived)
 plot_cum_inc <- function(weekly_table, y, title, y_label) {
   ggplot(weekly_table, aes(date_ref, .data[[y]], colour = factor(year))) +
     geom_step(linewidth = 1) +

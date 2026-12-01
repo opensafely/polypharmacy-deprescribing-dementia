@@ -68,7 +68,7 @@ for (gap in gap_sizes) {
   )
 
   plot_mid <- plot_cum_inc(
-    weekly_table_mid, "cum_inc_midpoint6",
+    weekly_table_mid, "cum_inc_midpoint6_derived",
     title = paste0("Cumulative incidence (", gap, "-day gap, midpoint6)"),
     y_label = "Patients stopping any drug (%)"
   )
