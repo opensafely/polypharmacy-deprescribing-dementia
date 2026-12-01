@@ -16,7 +16,7 @@ gap_sizes <- c(90, 120, 180)   # gap sizes used to define stopping a medication
 # Outcomes and censoring dates come from the out dataset: first medication review, stopping dates
 # (one column per drug class and gap size), death and deregistration
 df_out <- read_rds(here("output", "dataset_clean", "input_clean_out.rds")) %>%
-  select(patient_id, year, out_dat_med_rev, starts_with("out_dat_stop_"), starts_with("cens_dat_"))
+  select(patient_id, year, out_dat_med_rev, starts_with("out_dat_stop_"), starts_with("out_bin_on_antihyp_"), starts_with("cens_dat_"))
 
 # "Stop any": earliest stop across all drug classes, for each gap size
 df_out <- add_stop_any(df_out, gap_sizes)
@@ -24,7 +24,7 @@ df_out <- add_stop_any(df_out, gap_sizes)
 #join loade datesets
 df_long <- df_cov %>%
   left_join(
-    select(df_out, patient_id, year, out_dat_med_rev, starts_with("out_dat_stop_any_"), starts_with("cens_dat_")),
+    select(df_out, patient_id, year, out_dat_med_rev, starts_with("out_dat_stop_any_"), starts_with("out_bin_on_antihyp_"), starts_with("cens_dat_")),
     by = c("patient_id", "year")
   )
 
@@ -102,7 +102,17 @@ for (study_year in years) {
     message("Running survival analysis for ", outcome, ", ", study_year)
 
     # ---- 3. Outcome and follow-up --------------------------------------------
-    df_outcome <- df %>%
+    df_outcome <- df
+
+    # Stopping outcomes: patients taking an antihypertensive on 1 January under that gap size
+    if (str_starts(outcome, "stop_any_")) {
+      gap <- str_remove(outcome, "stop_any_")
+      df_outcome <- df_outcome %>%
+        filter(.data[[paste0("out_bin_on_antihyp_", gap)]]) %>%
+        mutate(across(starts_with("cov_cat_"), droplevels))
+    }
+
+    df_outcome <- df_outcome %>%
       mutate(
         # Outcome: first event in the study year
         outcome_date = if_else(
