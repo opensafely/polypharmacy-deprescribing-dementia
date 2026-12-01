@@ -31,6 +31,7 @@ cum_inc_weekly <- function(df) {
     group_by(year, week) %>%
     summarise(
       n_events = sum(n.event, na.rm = TRUE),
+      n_censor = sum(n.censor, na.rm = TRUE),
       cum_inc = max(cum_inc),
       .groups = "drop"
     ) %>%
@@ -44,15 +45,26 @@ cum_inc_weekly <- function(df) {
     left_join(denom_table, by = "year")
 }
 
-# Midpoint6 rounded version of the weekly table from cum_inc_weekly()
+# Midpoint6 rounded version of the weekly table from cum_inc_weekly().
+# Cumulative events and censored are rounded, then the weekly numbers at risk and
+# events are derived from them and the Kaplan-Meier estimate is recalculated
 cum_inc_weekly_midpoint6 <- function(weekly_table) {
   weekly_table %>%
+    arrange(year, week) %>%
+    group_by(year) %>%
     mutate(
-      cum_events_midpoint6 = roundmid_any(cum_events),
       denominator_midpoint6 = roundmid_any(denominator),
-      cum_inc_midpoint6 = cum_events_midpoint6 / denominator_midpoint6
+      cum_events_midpoint6 = roundmid_any(cum_events),
+      cum_censor_midpoint6 = roundmid_any(cumsum(n_censor)),
+      n_events_midpoint6 = cum_events_midpoint6 - lag(cum_events_midpoint6, default = 0),
+      n_risk_midpoint6 = pmax(denominator_midpoint6 -
+        lag(cum_events_midpoint6, default = 0) - lag(cum_censor_midpoint6, default = 0), 0),
+      cum_inc_midpoint6 = 1 - cumprod(1 - if_else(
+        n_risk_midpoint6 > 0, pmin(n_events_midpoint6 / n_risk_midpoint6, 1), 0
+      ))
     ) %>%
-    select(year, week, date_ref, cum_events_midpoint6, cum_inc_midpoint6, denominator_midpoint6)
+    ungroup() %>%
+    select(year, week, date_ref, n_risk_midpoint6, cum_events_midpoint6, cum_inc_midpoint6, denominator_midpoint6)
 }
 
 # Cumulative incidence plot by year. These plots are for viewing only; plots for
