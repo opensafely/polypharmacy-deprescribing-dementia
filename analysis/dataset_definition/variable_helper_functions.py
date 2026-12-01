@@ -119,6 +119,22 @@ def ever_matching_med_dmd_before(codelist, start_date, where=True):
         .where(medications.date.is_before(start_date))
     )
 
+## Whether a patient is taking a medication on index_date, from prescriptions in the lookback days before it:
+## at least min_prescriptions, first to last at least min_span days apart, last within index_gap days of index_date
+def takes_medication_on(codelist, index_date, index_gap, min_prescriptions, min_span, lookback=365):
+    rx = (
+        medications.where(medications.dmd_code.is_in(codelist))
+        .where(medications.date.is_on_or_after(index_date - days(lookback)))
+        .where(medications.date.is_before(index_date))
+    )
+    first_rx_date = rx.sort_by(rx.date).first_for_patient().date
+    last_rx_date = rx.sort_by(rx.date).last_for_patient().date
+    return (
+        (rx.count_for_patient() >= min_prescriptions) &
+        ((last_rx_date - first_rx_date).days >= min_span) &
+        last_rx_date.is_on_or_after(index_date - days(index_gap))
+    )
+
 # filter a codelist based on whether its values included a specified set of allowed values (include)
 def filter_codes_by_category(codelist, include):
     return {k:v for k,v in codelist.items() if v in include}

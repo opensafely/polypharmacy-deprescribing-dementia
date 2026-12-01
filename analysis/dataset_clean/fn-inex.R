@@ -4,7 +4,7 @@
 # Alive at index
 # 65 years or older
 # Diagnosed dementia
-# Long term antihypertensive users
+# Taking an antihypertensive
 # Registered for 6 months
 # Known sex
 # Known IMD
