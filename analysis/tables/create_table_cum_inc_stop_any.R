@@ -36,7 +36,9 @@ for (gap in gap_sizes) {
 
   print(paste("Processing gap:", gap))
 
+  # Patients taking an antihypertensive on 1 January under this gap size
   df_long <- df %>%
+    filter(.data[[paste0("out_bin_on_antihyp_", gap)]]) %>%
     mutate(
       event_date = .data[[paste0("out_dat_stop_any_", gap)]],
       year = as.numeric(year),
