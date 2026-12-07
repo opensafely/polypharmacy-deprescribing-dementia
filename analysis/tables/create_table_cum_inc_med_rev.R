@@ -51,7 +51,7 @@ plot_med_reviews <- plot_cum_inc(
 )
 
 plot_med_reviews_mid <- plot_cum_inc(
-  weekly_table_mid, "cum_inc_midpoint6",
+  weekly_table_mid, "cum_inc_midpoint6_derived",
   title = "Cumulative incidence of medication reviews by year (rounded)",
   y_label = "Patients with medication review (%)"
 )

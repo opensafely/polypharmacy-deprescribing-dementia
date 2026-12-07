@@ -119,6 +119,22 @@ def ever_matching_med_dmd_before(codelist, start_date, where=True):
         .where(medications.date.is_before(start_date))
     )
 
+## Whether a patient is taking a medication on index_date, from prescriptions in the lookback days before it:
+## at least min_prescriptions, first to last at least min_span days apart, last within index_gap days of index_date
+def takes_medication_on(codelist, index_date, index_gap, min_prescriptions, min_span, lookback=365):
+    rx = (
+        medications.where(medications.dmd_code.is_in(codelist))
+        .where(medications.date.is_on_or_after(index_date - days(lookback)))
+        .where(medications.date.is_before(index_date))
+    )
+    first_rx_date = rx.sort_by(rx.date).first_for_patient().date
+    last_rx_date = rx.sort_by(rx.date).last_for_patient().date
+    return (
+        (rx.count_for_patient() >= min_prescriptions) &
+        ((last_rx_date - first_rx_date).days >= min_span) &
+        last_rx_date.is_on_or_after(index_date - days(index_gap))
+    )
+
 # filter a codelist based on whether its values included a specified set of allowed values (include)
 def filter_codes_by_category(codelist, include):
     return {k:v for k,v in codelist.items() if v in include}
@@ -217,10 +233,11 @@ def get_stopping_dates_after_event(dataset, start_date, end_date ,med_codelist, 
     )
 
 ## This function identifies the first date within a time period on which a patient "stops" a medication, based only on gaps between prescriptions.
-## Starting from the last prescription before start_date (which must be within `lookback` days, i.e. the patient is on the medication),
-## it steps through consecutive prescriptions. The first gap of at least gap_size days (or no further prescription) is a stop,
+## Starting from the last prescription before start_date, it steps through consecutive prescriptions.
+## The first gap of at least gap_size days (or no further prescription) is a stop,
 ## and the stop date is the last prescription before the gap plus gap_size (the date the gap is confirmed).
-## Only stop dates between start_date and end_date are counted.
+## Only stop dates between start_date and end_date are counted, for patients taking the medication on start_date
+## (takes_medication_on() with index_gap = gap_size).
 ## One column is added per gap size, named f"{column_prefix}_{gap_size}".
 ## Inputs:
 ## dataset - the ehrQL dataset which the variables will be added to
@@ -230,8 +247,9 @@ def get_stopping_dates_after_event(dataset, start_date, end_date ,med_codelist, 
 ## column_prefix - the start of the column names (e.g. "out_dat_stop_acei")
 ## limit - the maximum number of prescriptions to step through (should exceed the number of prescriptions a patient gets in the period)
 ## gap_sizes - list of gap sizes (days without a prescription) that define a stop
-## lookback - the number of days before start_date in which a prescription must exist for the patient to count as being on the medication
-def get_stopping_dates(dataset, start_date, end_date, med_codelist, column_prefix, limit, gap_sizes, lookback=365):
+## lookback - the number of days before start_date in which prescriptions are counted
+## min_prescriptions, min_span - passed to takes_medication_on()
+def get_stopping_dates(dataset, start_date, end_date, med_codelist, column_prefix, limit, gap_sizes, lookback=365, min_prescriptions=1, min_span=0):
 
     #filter medications table to just prescriptions of interest within the date range (including the lookback before the start date
     #and the largest gap after the end date, so gaps starting near the end of the period can be confirmed), sorted by date
@@ -249,6 +267,11 @@ def get_stopping_dates(dataset, start_date, end_date, med_codelist, column_prefi
         .last_for_patient()
         .date
     )
+
+    on_at_start = {
+        gap_size: takes_medication_on(med_codelist, start_date, gap_size, min_prescriptions, min_span, lookback)
+        for gap_size in gap_sizes
+    }
 
     stop_dates = {gap_size: [] for gap_size in gap_sizes}
 
@@ -272,7 +295,8 @@ def get_stopping_dates(dataset, start_date, end_date, med_codelist, column_prefi
 
             # a stop if the gap is at least gap_size (or no later prescription), and the stop date is in the period
             stop_dates[gap_size].append(
-                when((prev_rx_date.is_not_null()) &
+                when(on_at_start[gap_size] &
+                    (prev_rx_date.is_not_null()) &
                     ((diff_days >= gap_size) | (next_rx_date.is_null())) &
                     (stop_date.is_on_or_between(start_date, end_date))
                 ).then(stop_date).otherwise(None)
